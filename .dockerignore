@@ -7,3 +7,14 @@ build/
 .gitignore
 .idea/
 .packages
+
+.env
+.env.*
+secrets/
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*service-account*.json
+**/*firebase-adminsdk*.json
+.git

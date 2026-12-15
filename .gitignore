@@ -1,3 +1,21 @@
 # https://dart.dev/tools/private-files
 # Created by `dart pub`
 .dart_tool/
+
+# Environment variables and confidential configuration
+.env
+.env.*
+!.env.example
+
+# Private credentials
+/secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+*service-account*.json
+*firebase-adminsdk*.json
+
+# Local logs
+*.log
+/logs/
