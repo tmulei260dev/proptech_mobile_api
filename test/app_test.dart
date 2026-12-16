@@ -49,5 +49,22 @@ void main() {
 
       expect(response.statusCode, 404);
     });
+
+    test('Readiness endpoint returns HTTP 503 '
+        'when database is not initialized', () async {
+      final handler = createApp();
+
+      final response = await handler(
+        Request('GET', Uri.parse('http://localhost/api/v1/ready')),
+      );
+
+      expect(response.statusCode, 503);
+
+      final body =
+          jsonDecode(await response.readAsString()) as Map<String, dynamic>;
+
+      expect(body['status'], 'unavailable');
+      expect(body['database'], 'unavailable');
+    });
   });
 }

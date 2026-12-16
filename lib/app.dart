@@ -1,6 +1,8 @@
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
+import 'routes/readiness_routes.dart';
+
 import 'routes/health_routes.dart';
 
 Handler createApp() {
@@ -12,6 +14,8 @@ Handler createApp() {
 
   // Mount version 1 of the PropTech API.
   router.mount('/api/v1/', HealthRoutes().router.call);
+
+  router.get('/api/v1/ready', readinessHandler);
 
   // Configure middleware and return the application handler.
   return Pipeline().addMiddleware(logRequests()).addHandler(router.call);

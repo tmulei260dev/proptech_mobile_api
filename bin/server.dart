@@ -1,26 +1,71 @@
+import 'dart:io';
+
 import 'package:shelf/shelf_io.dart';
 
 import 'package:proptech_mobile_api/app.dart';
 import 'package:proptech_mobile_api/config/environment.dart';
+import 'package:proptech_mobile_api/database/database.dart';
 
 Future<void> main(List<String> args) async {
-  // Load application configuration.
-  Environment.initialize();
+  HttpServer? server;
 
-  final environment = Environment.appEnvironment;
-  final host = Environment.host;
-  final port = Environment.port;
+  try {
+    // Load application configuration.
+    Environment.initialize();
 
-  // Create the application handler.
-  final handler = createApp();
+    final environment = Environment.appEnvironment;
+    final host = Environment.host;
+    final port = Environment.port;
 
-  // Start the HTTP server.
-  final server = await serve(handler, host, port);
+    print('Initializing PropTech Mobile API...');
+    print('Environment: $environment');
 
-  print('PropTech Mobile API is running.');
-  print('Environment: $environment');
-  print(
-    'Server address: '
-    'http://${server.address.address}:${server.port}',
-  );
+    // Initialize the database connection pool.
+    print('Connecting to Neon PostgreSQL...');
+
+    await Database.initialize();
+
+    print('Database connection pool initialized.');
+
+    // Create the application.
+    final handler = createApp();
+
+    // Start the HTTP server.
+    final runningServer = await serve(handler, host, port);
+
+    server = runningServer;
+
+    print('');
+    print('PropTech Mobile API is running.');
+    print(
+      'Server address: '
+      'http://${runningServer.address.address}:'
+      '${runningServer.port}',
+    );
+
+    // Wait for a shutdown signal.
+    await ProcessSignal.sigint.watch().first;
+
+    print('');
+    print('Shutdown signal received.');
+  } catch (error) {
+    stderr.writeln('PropTech server encountered an error.');
+    stderr.writeln('Error type: ${error.runtimeType}');
+
+    exitCode = 1;
+  } finally {
+    print('Stopping HTTP server...');
+
+    try {
+      if (server != null) {
+        await server.close();
+      }
+    } finally {
+      print('Closing database connection pool...');
+
+      await Database.close();
+
+      print('PropTech Mobile API stopped.');
+    }
+  }
 }
