@@ -1,0 +1,957 @@
+openapi: 3.0.3
+info:
+  title: PropTech Mobile API
+  version: 1.0.0-dev
+  description: Development snapshot, 18 December 2026. Public read-only API; excludes
+    legacy learning routes. No authentication required for these endpoints.
+servers:
+- url: http://127.0.0.1:8080/api/v1
+  description: Local development only
+paths:
+  /health:
+    get:
+      operationId: health
+      summary: Health
+      description: ''
+      parameters: &id001 []
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /ready:
+    get:
+      operationId: readiness
+      summary: Readiness
+      description: ''
+      parameters: *id001
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+        '503':
+          description: Database unavailable
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+  /listings:
+    get:
+      operationId: list_listings
+      summary: List listings
+      description: Unknown or repeated query parameters are rejected. Out-of-range
+        pages return empty data; has_previous_page is page > 1.
+      parameters:
+      - name: page
+        in: query
+        required: false
+        description: ''
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100000
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        description: ''
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - &id003
+        name: search
+        in: query
+        required: false
+        description: Trimmed; blank means no search. Length checked after trimming.
+        schema:
+          type: string
+          maxLength: 100
+      - name: county_id
+        in: query
+        required: false
+        description: ''
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+      - name: locality_id
+        in: query
+        required: false
+        description: ''
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+      - name: type_id
+        in: query
+        required: false
+        description: ''
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+      - name: bedrooms
+        in: query
+        required: false
+        description: ''
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100
+      - name: bathrooms
+        in: query
+        required: false
+        description: ''
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100
+      - name: min_rent
+        in: query
+        required: false
+        description: KES; minimum must not exceed maximum.
+        schema:
+          type: string
+          pattern: ^[0-9]{1,9}(\.[0-9]{1,2})?$
+      - name: max_rent
+        in: query
+        required: false
+        description: KES; minimum must not exceed maximum.
+        schema:
+          type: string
+          pattern: ^[0-9]{1,9}(\.[0-9]{1,2})?$
+      - name: available_from
+        in: query
+        required: false
+        description: Valid calendar date, YYYY-MM-DD.
+        schema:
+          type: string
+          format: date
+      - name: sort
+        in: query
+        required: false
+        description: ''
+        schema:
+          type: string
+          enum:
+          - newest
+          - oldest
+          - rent_asc
+          - rent_desc
+          - bedrooms_asc
+          - bedrooms_desc
+          default: newest
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - pagination
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Listing'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+        '400':
+          description: Invalid input
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal retrieval error
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /listings/{id}:
+    get:
+      operationId: listing_details
+      summary: Listing details
+      description: Query parameters are not validated by this handler.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Positive decimal integer.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ListingDetails'
+        '400':
+          description: Invalid input
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Listing not found
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal retrieval error
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /listings/{id}/media:
+    get:
+      operationId: listing_media
+      summary: Listing media
+      description: Query parameters are not validated by this handler.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Positive decimal integer.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Media'
+        '400':
+          description: Invalid input
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Listing not found
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal retrieval error
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /listings/{id}/amenities:
+    get:
+      operationId: listing_amenities
+      summary: Listing amenities
+      description: Query parameters are not validated by this handler.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Positive decimal integer.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ListingAmenity'
+        '400':
+          description: Invalid input
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Listing not found
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal retrieval error
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /listings/{id}/charges:
+    get:
+      operationId: listing_charges
+      summary: Listing charges
+      description: Query parameters are not validated by this handler.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Positive decimal integer.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Charge'
+        '400':
+          description: Invalid input
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Listing not found
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal retrieval error
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /counties:
+    get:
+      operationId: counties
+      summary: Counties
+      description: No query parameters accepted.
+      parameters: []
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - total_records
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/NamedReference'
+                  total_records: &id002
+                    type: integer
+        '400':
+          description: Invalid input
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal retrieval error
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /property-types:
+    get:
+      operationId: property_types
+      summary: Property types
+      description: No query parameters accepted.
+      parameters: []
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - total_records
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/NamedReference'
+                  total_records: *id002
+        '400':
+          description: Invalid input
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal retrieval error
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /amenities:
+    get:
+      operationId: amenities
+      summary: Amenities
+      description: No query parameters accepted.
+      parameters: []
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - total_records
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/NamedReference'
+                  total_records: *id002
+        '400':
+          description: Invalid input
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal retrieval error
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /localities:
+    get:
+      operationId: localities
+      summary: Localities
+      description: Unknown or repeated query parameters are rejected. Out-of-range
+        pages return empty data; has_previous_page is page > 1.
+      parameters:
+      - name: page
+        in: query
+        required: false
+        description: ''
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100000
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        description: ''
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 50
+      - name: county_id
+        in: query
+        required: false
+        description: Must exist.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 47
+      - *id003
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - pagination
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Locality'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+        '400':
+          description: Invalid input
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal retrieval error
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    Listing:
+      type: object
+      required:
+      - id
+      - title
+      - slug
+      - description
+      - monthly_rent
+      - deposit
+      - currency
+      - available_from
+      - last_confirmed_at
+      - published_at
+      - bedrooms
+      - bathrooms
+      - type_id
+      - property_type
+      - locality_id
+      - locality_name
+      - county_id
+      - county_name
+      - thumbnail_url
+      properties:
+        id: *id002
+        title: &id004
+          type: string
+        slug: *id004
+        description: &id006
+          type: string
+          nullable: true
+        monthly_rent: *id004
+        deposit: *id004
+        currency:
+          type: string
+          enum:
+          - KES
+        available_from:
+          type: string
+          format: date
+          nullable: true
+        last_confirmed_at:
+          type: string
+          format: date-time
+          nullable: true
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+        bedrooms: &id005
+          type: integer
+          nullable: true
+        bathrooms: *id005
+        type_id: *id002
+        property_type: *id004
+        locality_id: *id002
+        locality_name: *id004
+        county_id: *id002
+        county_name: *id004
+        thumbnail_url: *id006
+    Media:
+      type: object
+      required:
+      - id
+      - listing_id
+      - media_type
+      - url
+      - alt_text
+      - sort_order
+      properties:
+        id: *id002
+        listing_id: *id002
+        media_type: *id004
+        url: *id004
+        alt_text: *id006
+        sort_order: *id002
+    ListingAmenity:
+      type: object
+      required:
+      - listing_id
+      - amenity_id
+      - amenity_name
+      properties:
+        listing_id: *id002
+        amenity_id: *id002
+        amenity_name: *id004
+    Charge:
+      type: object
+      required:
+      - id
+      - listing_id
+      - name
+      - amount
+      - currency
+      - frequency
+      - required
+      properties:
+        id: *id002
+        listing_id: *id002
+        name: *id004
+        amount: *id004
+        currency:
+          type: string
+          enum:
+          - KES
+        frequency: *id004
+        required:
+          type: boolean
+    NamedReference:
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id: *id002
+        name: *id004
+    Locality:
+      type: object
+      required:
+      - id
+      - county_id
+      - name
+      - slug
+      - county_name
+      properties:
+        id: *id002
+        county_id: *id002
+        name: *id004
+        slug: *id004
+        county_name: *id004
+    Pagination:
+      type: object
+      required:
+      - page
+      - limit
+      - total_records
+      - total_pages
+      - has_next_page
+      - has_previous_page
+      properties:
+        page: *id002
+        limit: *id002
+        total_records: *id002
+        total_pages: *id002
+        has_next_page:
+          type: boolean
+        has_previous_page:
+          type: boolean
+    Error:
+      type: object
+      required:
+      - error
+      - message
+      properties:
+        error: *id004
+        message: *id004
+    Health:
+      type: object
+      required:
+      - status
+      - service
+      - api_version
+      - timestamp
+      properties:
+        status:
+          type: string
+          enum:
+          - ok
+        service:
+          type: string
+          enum:
+          - proptech-mobile-api
+        api_version:
+          type: string
+          enum:
+          - v1
+        timestamp:
+          type: string
+          format: date-time
+    Readiness:
+      type: object
+      required:
+      - status
+      - service
+      - database
+      - timestamp
+      properties:
+        status:
+          type: string
+          enum:
+          - ready
+          - unavailable
+        service:
+          type: string
+          enum:
+          - proptech-mobile-api
+        database:
+          type: string
+          enum:
+          - connected
+          - unavailable
+        timestamp:
+          type: string
+          format: date-time
+    ListingDetails:
+      allOf:
+      - $ref: '#/components/schemas/Listing'
+      - type: object
+        required:
+        - media
+        - amenities
+        - charges
+        properties:
+          media:
+            type: array
+            items:
+              $ref: '#/components/schemas/Media'
+          amenities:
+            type: array
+            items:
+              $ref: '#/components/schemas/ListingAmenity'
+          charges:
+            type: array
+            items:
+              $ref: '#/components/schemas/Charge'
