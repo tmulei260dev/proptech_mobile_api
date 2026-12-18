@@ -4,23 +4,51 @@ import 'package:shelf_router/shelf_router.dart';
 import 'routes/health_routes.dart';
 import 'routes/readiness_routes.dart';
 import 'routes/listing_routes.dart';
+import 'routes/reference_routes.dart';
 
 Handler createApp() {
   final listingRoutes = ListingRoutes();
+  final referenceRoutes = ReferenceRoutes();
+
   final router = Router();
 
-  // Original learning endpoints.
+  // --------------------------------------------------
+  // ORIGINAL LEARNING ENDPOINTS
+  // --------------------------------------------------
+
   router.get('/', _rootHandler);
 
   router.get('/echo/<message>', _echoHandler);
 
-  // Mount version 1 of the PropTech API.
+  // --------------------------------------------------
+  // HEALTH AND DATABASE READINESS
+  // --------------------------------------------------
+
   router.mount('/api/v1/', HealthRoutes().router.call);
 
-  // Database readiness.
   router.get('/api/v1/ready', readinessHandler);
 
-  // Public marketplace listings.
+  // --------------------------------------------------
+  // MARKETPLACE REFERENCE DATA
+  // --------------------------------------------------
+
+  // All Kenyan counties.
+  router.get('/api/v1/counties', referenceRoutes.getCounties);
+
+  // Localities, including filtering and pagination.
+  router.get('/api/v1/localities', referenceRoutes.getLocalities);
+
+  // Available property types.
+  router.get('/api/v1/property-types', referenceRoutes.getPropertyTypes);
+
+  // Available property amenities.
+  router.get('/api/v1/amenities', referenceRoutes.getAmenities);
+
+  // --------------------------------------------------
+  // PUBLIC MARKETPLACE LISTINGS
+  // --------------------------------------------------
+
+  // Listing retrieval, search, filtering and pagination.
   router.get('/api/v1/listings', listingRoutes.getListings);
 
   // Listing media.
@@ -38,9 +66,16 @@ Handler createApp() {
   // Comprehensive listing details.
   router.get('/api/v1/listings/<id>', listingRoutes.getListingById);
 
-  // Configure middleware and return the application handler.
+  // --------------------------------------------------
+  // APPLICATION MIDDLEWARE
+  // --------------------------------------------------
+
   return Pipeline().addMiddleware(logRequests()).addHandler(router.call);
 }
+
+// --------------------------------------------------
+// ORIGINAL LEARNING HANDLERS
+// --------------------------------------------------
 
 Response _rootHandler(Request request) {
   return Response.ok('Hello, World!\n');
