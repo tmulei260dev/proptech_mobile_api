@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:shelf/shelf.dart';
 
+import '../models/listing_filter.dart';
 import '../services/listing_service.dart';
 
 class ListingRoutes {
@@ -10,6 +11,21 @@ class ListingRoutes {
 
   ListingRoutes({ListingService? service})
     : service = service ?? ListingService();
+
+  static const Set<String> _allowedParameters = {
+    'page',
+    'limit',
+    'search',
+    'county_id',
+    'locality_id',
+    'type_id',
+    'bedrooms',
+    'bathrooms',
+    'min_rent',
+    'max_rent',
+    'available_from',
+    'sort',
+  };
 
   Response _json(int statusCode, Map<String, dynamic> body) {
     return Response(
@@ -24,20 +40,46 @@ class ListingRoutes {
 
   Future<Response> getListings(Request request) async {
     try {
-      final params = request.url.queryParameters;
+      final allParams = request.url.queryParametersAll;
 
-      final page = int.tryParse(params['page'] ?? '1');
+      // Reject unknown or repeated query parameters.
+      for (final entry in allParams.entries) {
+        if (!_allowedParameters.contains(entry.key)) {
+          throw ArgumentError('Unsupported query parameter: ${entry.key}.');
+        }
 
-      final limit = int.tryParse(params['limit'] ?? '20');
-
-      if (page == null || limit == null) {
-        return _json(400, {
-          'error': 'invalid_parameters',
-          'message': 'Page and limit must be integers.',
-        });
+        if (entry.value.length != 1) {
+          throw ArgumentError(
+            'Query parameter ${entry.key} '
+            'must not be repeated.',
+          );
+        }
       }
 
-      final result = await service.getListings(page: page, limit: limit);
+      final params = request.url.queryParameters;
+
+      final rawPage = params['page'] ?? '1';
+      final rawLimit = params['limit'] ?? '20';
+
+      final page = int.tryParse(rawPage);
+      final limit = int.tryParse(rawLimit);
+
+      final integerPattern = RegExp(r'^[0-9]+$');
+
+      if (page == null ||
+          limit == null ||
+          !integerPattern.hasMatch(rawPage) ||
+          !integerPattern.hasMatch(rawLimit)) {
+        throw ArgumentError('Page and limit must be integers.');
+      }
+
+      final filter = ListingFilter.fromQueryParameters(params);
+
+      final result = await service.getListings(
+        page: page,
+        limit: limit,
+        filter: filter,
+      );
 
       return _json(200, result);
     } on ArgumentError catch (error) {
@@ -59,7 +101,7 @@ class ListingRoutes {
     try {
       final id = int.tryParse(listingId);
 
-      if (id == null || id < 1) {
+      if (id == null || id < 1 || !RegExp(r'^[0-9]+$').hasMatch(listingId)) {
         return _json(400, {
           'error': 'invalid_listing_id',
           'message': 'Listing ID must be a positive integer.',

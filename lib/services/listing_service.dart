@@ -1,4 +1,5 @@
 import '../models/listing.dart';
+import '../models/listing_filter.dart';
 import '../repositories/listing_repository.dart';
 
 class ListingService {
@@ -10,6 +11,7 @@ class ListingService {
   Future<Map<String, dynamic>> getListings({
     int page = 1,
     int limit = 20,
+    ListingFilter filter = const ListingFilter(),
   }) async {
     if (page < 1 || page > 100000) {
       throw ArgumentError('Page must be between 1 and 100000.');
@@ -21,11 +23,15 @@ class ListingService {
 
     final offset = (page - 1) * limit;
 
-    final listings = await repository.findAll(limit: limit, offset: offset);
+    final listings = await repository.findAll(
+      limit: limit,
+      offset: offset,
+      filter: filter,
+    );
 
-    final total = await repository.countAll();
+    final total = await repository.countAll(filter: filter);
 
-    final totalPages = (total / limit).ceil();
+    final totalPages = (total + limit - 1) ~/ limit;
 
     return {
       'data': listings.map((listing) => listing.toJson()).toList(),
