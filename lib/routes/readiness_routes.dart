@@ -1,10 +1,16 @@
-import 'dart:convert';
-
 import 'package:shelf/shelf.dart';
 
 import '../database/database.dart';
+import '../utils/json_response.dart';
+import '../utils/query_validation.dart';
 
 Future<Response> readinessHandler(Request request) async {
+  final validationError = rejectUnexpectedQueryParameters(request);
+
+  if (validationError != null) {
+    return validationError;
+  }
+
   final ready = await Database.isReady();
 
   final data = {
@@ -14,12 +20,5 @@ Future<Response> readinessHandler(Request request) async {
     'timestamp': DateTime.now().toUtc().toIso8601String(),
   };
 
-  return Response(
-    ready ? 200 : 503,
-    body: jsonEncode(data),
-    headers: {
-      'content-type': 'application/json; charset=utf-8',
-      'cache-control': 'no-store',
-    },
-  );
+  return jsonResponse(data, statusCode: ready ? 200 : 503);
 }

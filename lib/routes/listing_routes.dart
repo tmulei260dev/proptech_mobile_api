@@ -1,10 +1,11 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:shelf/shelf.dart';
 
 import '../models/listing_filter.dart';
 import '../services/listing_service.dart';
+import '../utils/json_response.dart';
+import '../utils/query_validation.dart';
 
 class ListingRoutes {
   final ListingService service;
@@ -27,15 +28,12 @@ class ListingRoutes {
     'sort',
   };
 
+  // --------------------------------------------------
+  // RESPONSE HELPERS
+  // --------------------------------------------------
+
   Response _json(int statusCode, Map<String, dynamic> body) {
-    return Response(
-      statusCode,
-      body: jsonEncode(body),
-      headers: {
-        'content-type': 'application/json; charset=utf-8',
-        'cache-control': 'no-store',
-      },
-    );
+    return jsonResponse(body, statusCode: statusCode);
   }
 
   int? _parseListingId(String value) {
@@ -71,23 +69,13 @@ class ListingRoutes {
     });
   }
 
+  // --------------------------------------------------
   // GET /api/v1/listings
+  // --------------------------------------------------
+
   Future<Response> getListings(Request request) async {
     try {
-      final allParams = request.url.queryParametersAll;
-
-      // Reject unknown or repeated query parameters.
-      for (final entry in allParams.entries) {
-        if (!_allowedParameters.contains(entry.key)) {
-          throw ArgumentError('Unsupported query parameter: ${entry.key}.');
-        }
-
-        if (entry.value.length != 1) {
-          throw ArgumentError(
-            'Query parameter ${entry.key} must not be repeated.',
-          );
-        }
-      }
+      validateQueryParameters(request, _allowedParameters);
 
       final params = request.url.queryParameters;
 
@@ -116,21 +104,27 @@ class ListingRoutes {
 
       return _json(200, result);
     } on ArgumentError catch (error) {
-      return _json(400, {
-        'error': 'invalid_parameters',
-        'message': error.message.toString(),
-      });
+      return invalidQueryParametersResponse(error);
     } catch (error) {
       return _internalError(error, 'listings');
     }
   }
 
+  // --------------------------------------------------
   // GET /api/v1/listings/<id>
+  // --------------------------------------------------
+
   Future<Response> getListingById(Request request, String listingId) async {
     final id = _parseListingId(listingId);
 
     if (id == null) {
       return _invalidListingId();
+    }
+
+    final validationError = rejectUnexpectedQueryParameters(request);
+
+    if (validationError != null) {
+      return validationError;
     }
 
     try {
@@ -146,12 +140,21 @@ class ListingRoutes {
     }
   }
 
+  // --------------------------------------------------
   // GET /api/v1/listings/<id>/media
+  // --------------------------------------------------
+
   Future<Response> getListingMedia(Request request, String listingId) async {
     final id = _parseListingId(listingId);
 
     if (id == null) {
       return _invalidListingId();
+    }
+
+    final validationError = rejectUnexpectedQueryParameters(request);
+
+    if (validationError != null) {
+      return validationError;
     }
 
     try {
@@ -167,7 +170,10 @@ class ListingRoutes {
     }
   }
 
+  // --------------------------------------------------
   // GET /api/v1/listings/<id>/amenities
+  // --------------------------------------------------
+
   Future<Response> getListingAmenities(
     Request request,
     String listingId,
@@ -176,6 +182,12 @@ class ListingRoutes {
 
     if (id == null) {
       return _invalidListingId();
+    }
+
+    final validationError = rejectUnexpectedQueryParameters(request);
+
+    if (validationError != null) {
+      return validationError;
     }
 
     try {
@@ -193,12 +205,21 @@ class ListingRoutes {
     }
   }
 
+  // --------------------------------------------------
   // GET /api/v1/listings/<id>/charges
+  // --------------------------------------------------
+
   Future<Response> getListingCharges(Request request, String listingId) async {
     final id = _parseListingId(listingId);
 
     if (id == null) {
       return _invalidListingId();
+    }
+
+    final validationError = rejectUnexpectedQueryParameters(request);
+
+    if (validationError != null) {
+      return validationError;
     }
 
     try {

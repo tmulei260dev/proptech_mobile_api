@@ -1,10 +1,9 @@
 import 'dart:io';
 
-import 'package:shelf/shelf_io.dart';
-
 import 'package:proptech_mobile_api/app.dart';
 import 'package:proptech_mobile_api/config/environment.dart';
 import 'package:proptech_mobile_api/database/database.dart';
+import 'package:proptech_mobile_api/server/http_server.dart';
 
 Future<void> main(List<String> args) async {
   HttpServer? server;
@@ -30,8 +29,8 @@ Future<void> main(List<String> args) async {
     // Create the application.
     final handler = createApp();
 
-    // Start the HTTP server.
-    final runningServer = await serve(handler, host, port);
+    // Start the HTTP server using the shared configuration.
+    final runningServer = await startHttpServer(handler, host, port);
 
     server = runningServer;
 

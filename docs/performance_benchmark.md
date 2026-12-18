@@ -4,7 +4,7 @@
 
 ## Sequential baseline (localhost)
 
-15 scenarios × 10 measured requests: 150/150 HTTP 200, zero failures. One warm-up per scenario excluded. Average and nearest-rank P95 in ms; size in KiB.
+15 scenarios × 10 measured requests: 150/150 HTTP 200, zero failures. Average and nearest-rank P95 in ms; size in KiB.
 
 | Scenario | Mean | P95 | KiB |
 |---|---:|---:|---:|
@@ -50,3 +50,22 @@
 ## Interpretation and next steps
 
 460 measured requests across all three exercises, all successful. This is a small development baseline, not capacity or SLA evidence. P95 for ten samples equals maximum; twenty samples remain noisy. Listing concurrency five had a nearly five-second outlier. Detail throughput flattened at higher concurrency. Remote database round trips, pool contention and connection establishment are plausible contributors, not isolated measurements. Source confirms sequential listing data/count queries; details fetch parent then three children concurrently. Benchmark parallel or consolidated SQL before adopting, inspect query plans, consider reference caching and deployment proximity to database. Repeat with realistic data, sustained workloads, warm/cold connections and device network; profile Flutter rendering separately. No image download or rendering was measured.
+
+## Subsequent development verification
+
+This historical benchmark preceded the final Phase 4.3E.8
+HTTP security and query-validation changes. Its measurements
+have been retained without modification.
+
+The subsequent regression recorded 191 passing automated
+tests and 511 successful live verification checks. These
+checks are separate from the 460 benchmark requests and
+must not be interpreted as a new performance benchmark.
+
+Repeat the performance exercises after substantial API,
+database, infrastructure or caching changes. Production
+capacity, sustained mixed workloads and service-level
+objectives remain unverified.
+
+See [regression testing](regression_testing.md) and
+[security audit](security_audit.md).

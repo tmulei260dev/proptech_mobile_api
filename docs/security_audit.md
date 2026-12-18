@@ -1,18 +1,114 @@
-# Public API security review
+# PropTech Mobile API — Security audit
 
-18 December 2026 — development only; not a production certification.
+Development snapshot: 18 December 2026 | Phase 4.3E.8
 
-## Evidence
+## Scope and assessment
 
-Source export: 18 models/routes/services/utility files, all successfully exported. Earlier development-branch catalog review: restricted public login could SELECT 13 marketplace views, no write privileges on those relations, no base-table or base-column SELECT, no executable rental routines, no schema CREATE, no elevated role attributes. Public listing view filters published, vacant/upcoming, recently confirmed listings (14 days), and excludes future publication/confirmation. Child views join the public listing view. Earlier scan of 120 public listing titles/descriptions found zero matches for tested phone/email patterns. These are prior audit observations, not fresh checks in this documentation step.
+The public read-only Dart Shelf API is suitable for continued application development within the tested scope. This is not production security certification or a penetration test.
 
-## Source findings
+The database audit targeted Neon project `proptech-3`, development branch `br-jolly-wave-bhvdttkh`, database `proptech_db`, schema `rental`. All audit operations were read-only; the main database branch was not accessed or modified.
 
-- Public routes expose listing and reference fields, not dedicated contact or exact-coordinate fields. Health/readiness disclose service status only.
-- Strict collection query allowlists, duplicate rejection, bounded pagination, validated dates/rents/sorts and positive listing IDs. Earlier repository review reported parameterized SQL and escaped search wildcards; repository files are not in this export.
-- Generic retrieval errors; server logs error runtime type. JSON responses are no-store.
-- No authentication middleware is needed for the current public read-only contract. Do not infer protection for future private routes.
+## Database identity and permissions
 
-## Outstanding work
+The API uses `proptech_mobile_public_login`, which inherits permissions from the non-login group `proptech_public`. The login and group have no superuser, create-database, create-role, replication or bypass-RLS privileges. The login has no other role memberships reported by the audit.
 
-Before public deployment: verify privileges using the actual restricted login, review repository and deployment configuration, enforce HTTPS, rate limits and request size limits, redact sensitive query/log data, review legacy echo route, normalize framework errors if desired, validate media URLs and strip EXIF/GPS metadata, moderate free-text contact/address leakage. Pattern scans cannot prove absence of sensitive data. Verify private endpoint authorization, payment webhooks and entitlements when implemented. Physical device connectivity and final regression remain pending. No production load/security test or penetration test has been performed here.
+| Application objects | Total | Accessible | Restricted |
+|---|---:|---:|---:|
+| Tables | 43 | 0 | 43 |
+| Views | 30 | 13 | 17 |
+| Routines | 60 | 0 | 60 |
+| Sequences | 28 | 0 | 28 |
+
+These counts apply to the rental schema, not every PostgreSQL system or extension object. Effective privilege checks found no direct table-level or column-level read access to underlying rental tables, no application write privileges, no executable rental routines and no accessible rental sequences.
+
+### Authorized views
+
+The exact read-only allowlist is:
+
+- `rental.marketplace_listings`
+- `rental.marketplace_listing_media`
+- `rental.marketplace_listing_amenities`
+- `rental.marketplace_listing_charges`
+- `rental.marketplace_counties`
+- `rental.marketplace_localities`
+- `rental.marketplace_property_types`
+- `rental.marketplace_amenities`
+- `rental.marketplace_plans`
+- `rental.marketplace_plan_features`
+- `rental.marketplace_advertisements`
+- `rental.marketplace_promotions`
+- `rental.marketplace_reviews`
+
+The last five views do not imply that corresponding HTTP endpoints have been implemented.
+
+### Database and schema privileges
+
+CONNECT is permitted. USAGE on rental and public schemas is permitted. Permanent schema creation and object creation in these schemas are denied. Temporary object creation remains permitted and should be reviewed before deployment. Three public PostGIS metadata objects are readable: geography_columns, geometry_columns and spatial_ref_sys. These are not private property records; extension permissions require a separate review.
+
+### Restricted login connectivity
+
+The final audit reported successful retrieval using the restricted identity, with current_user and session_user both equal to proptech_mobile_public_login.
+
+| Collection | Observed rows |
+|---|---:|
+| Listings | 120 |
+| Media | 560 |
+| Listing amenities | 600 |
+| Charges | 240 |
+| Counties | 47 |
+
+These are development fixture counts, not production guarantees.
+
+## Row-level security and visibility
+
+Seven tables have RLS enabled: contact_unlocks, favorites, listings, notifications, properties, saved_searches and units. There are 12 policies. Forced RLS is not enabled on these tables; owners can ordinarily bypass RLS. Future authenticated roles and policies require independent positive and negative authorization tests. Public view access must not be treated as proof that authenticated-user RLS is correct.
+
+The public listing view requires published status, vacant or upcoming occupancy, confirmation within the preceding 14 days, and confirmation and publication timestamps not in the future. Public child views are constrained by public parent visibility.
+
+## Sensitive information
+
+The authorized view column review found no direct protected contact, exact coordinate, authentication credential, Firebase identifier, private profile, payment transaction, individual subscription or contact-unlock fields. A limited phone/email pattern scan of 120 listing titles and descriptions returned zero possible matches. This does not establish absence of sensitive content in all text, URLs, images, video, metadata or encoded values.
+
+Future content moderation must prevent protected contact and exact-location disclosure in user-generated content, including media and EXIF metadata. Contact and location entitlement checks must be enforced server-side when implemented.
+
+## HTTP security and validation
+
+The middleware applies the following headers to application responses:
+
+| Header | Value |
+|---|---|
+| Cache-Control | no-store |
+| X-Content-Type-Options | nosniff |
+| X-Frame-Options | DENY |
+| X-XSS-Protection | 0 |
+| Referrer-Policy | no-referrer |
+
+JSON responses use application/json; charset=utf-8. The Shelf adapter omits X-Powered-By. Server, HSTS and Access-Control-Allow-Origin were absent in the tested local responses. HSTS is deferred until HTTPS deployment; no permissive CORS policy is enabled. Header behavior at a future reverse proxy must be verified separately.
+
+All 11 public endpoints reject unknown and repeated query parameters. Only listings and localities accept documented query parameters. Listing identifiers are validated before query parameters on detail and child routes. SQL filters use parameterized values and allowlisted sort choices. Application errors return a structured error/message object; readiness 503 uses its readiness representation. Unknown routes and tested unsupported methods return JSON 404. Internal exception details are not returned to clients. Transport-level failures may not follow this contract.
+
+## Verification evidence
+
+The final regression recorded 191 passing automated tests and 511 successful live verification checks (702 cumulative successful checks, including overlapping coverage). The final HTTP validation/security run passed 107/107 scenarios: 14 HTTP 200, 78 HTTP 400 and 15 HTTP 404. It verified 535 required security-header assertions, 428 absent-header assertions and 107 JSON content-type assertions. Expected 400 and 404 responses are successful negative tests. Server health, readiness and property retrieval remained operational after the run.
+
+The physical Android connectivity and recovery exercise was completed using USB ADB reverse and a temporary diagnostic Flutter application. Local API binding remained IPv4 loopback. See [android_connectivity.md](android_connectivity.md), [api_reference.md](api_reference.md) and [openapi.yaml](openapi.yaml).
+
+## Outstanding security work
+
+| Item | Required before or during |
+|---|---|
+| Temporary object and extension permission review | Production deployment |
+| Dedicated least-privilege analytics writer | Analytics integration |
+| Firebase token verification and authenticated authorization | Protected API implementation |
+| RLS and cross-user isolation testing | Authenticated functionality |
+| Contact and exact-location entitlement enforcement | Protected disclosure |
+| Payment signature verification, idempotency and reconciliation | Paystack integration |
+| Content moderation and media metadata controls | User-generated listing publication |
+| HTTPS, HSTS and reverse-proxy verification | Production deployment |
+| Rate limiting, abuse controls and operational monitoring | Public launch |
+| Sustained load testing and independent security assessment | Public launch |
+| Privacy, retention and data protection review | Analytics and public launch |
+
+## Limitations and change record
+
+This assessment combines reported database catalog checks, authorized retrieval, automated tests and local HTTP verification. It does not establish exhaustive resistance to attacks, verify every PostgreSQL extension routine, test destructive operations, or certify production infrastructure. No database objects, data, roles or grants were changed during the final audit. No production credentials are included in this document.

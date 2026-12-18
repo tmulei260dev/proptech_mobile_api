@@ -82,4 +82,18 @@ Filtered search: Nairobi county 47, two bedrooms, KES 20,000–27,000, ascending
 - Improve user-facing errors, retain cached listings during refresh, use bounded retries, lazy image loading, accessible status colours and singular/plural formatting in the permanent app.
 - No database or backend source changes were required for this verification.
 
-**Assessment:** Physical Android connectivity and observed failure/recovery checks passed. Documentation prepared for repository review; final API regression and readiness assessment remains pending.
+**Assessment:** Physical Android connectivity and observed failure/recovery checks passed. Subsequent API regression and database permission verification have been completed. Final development readiness review and repository commit remain pending. This is not production certification.
+
+## Subsequent API verification
+
+The final backend regression recorded 191 passing automated
+tests and 511 successful live verification checks. These
+are separate from the Android diagnostic application's
+four automated tests and physical device exercises.
+
+See [regression testing](regression_testing.md) and
+[security audit](security_audit.md).
+
+The timing totals and rounded means above were recalculated
+during documentation review. Individual endpoint timings
+were preserved. No new Android benchmark was executed.

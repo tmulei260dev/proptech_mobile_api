@@ -1,13 +1,16 @@
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
+import 'middleware/error_middleware.dart';
+import 'middleware/security_headers_middleware.dart';
+
 import 'routes/health_routes.dart';
 import 'routes/readiness_routes.dart';
 import 'routes/listing_routes.dart';
 import 'routes/reference_routes.dart';
 
-Handler createApp() {
-  final listingRoutes = ListingRoutes();
+Handler createApp({ListingRoutes? listingRoutes}) {
+  final listings = listingRoutes ?? ListingRoutes();
   final referenceRoutes = ReferenceRoutes();
 
   final router = Router();
@@ -32,45 +35,37 @@ Handler createApp() {
   // MARKETPLACE REFERENCE DATA
   // --------------------------------------------------
 
-  // All Kenyan counties.
   router.get('/api/v1/counties', referenceRoutes.getCounties);
 
-  // Localities, including filtering and pagination.
   router.get('/api/v1/localities', referenceRoutes.getLocalities);
 
-  // Available property types.
   router.get('/api/v1/property-types', referenceRoutes.getPropertyTypes);
 
-  // Available property amenities.
   router.get('/api/v1/amenities', referenceRoutes.getAmenities);
 
   // --------------------------------------------------
   // PUBLIC MARKETPLACE LISTINGS
   // --------------------------------------------------
 
-  // Listing retrieval, search, filtering and pagination.
-  router.get('/api/v1/listings', listingRoutes.getListings);
+  router.get('/api/v1/listings', listings.getListings);
 
-  // Listing media.
-  router.get('/api/v1/listings/<id>/media', listingRoutes.getListingMedia);
+  router.get('/api/v1/listings/<id>/media', listings.getListingMedia);
 
-  // Listing amenities.
-  router.get(
-    '/api/v1/listings/<id>/amenities',
-    listingRoutes.getListingAmenities,
-  );
+  router.get('/api/v1/listings/<id>/amenities', listings.getListingAmenities);
 
-  // Additional listing charges.
-  router.get('/api/v1/listings/<id>/charges', listingRoutes.getListingCharges);
+  router.get('/api/v1/listings/<id>/charges', listings.getListingCharges);
 
-  // Comprehensive listing details.
-  router.get('/api/v1/listings/<id>', listingRoutes.getListingById);
+  router.get('/api/v1/listings/<id>', listings.getListingById);
 
   // --------------------------------------------------
   // APPLICATION MIDDLEWARE
   // --------------------------------------------------
 
-  return Pipeline().addMiddleware(logRequests()).addHandler(router.call);
+  return Pipeline()
+      .addMiddleware(logRequests())
+      .addMiddleware(securityHeadersMiddleware())
+      .addMiddleware(errorMiddleware())
+      .addHandler(router.call);
 }
 
 // --------------------------------------------------

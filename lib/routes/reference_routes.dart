@@ -1,9 +1,10 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:shelf/shelf.dart';
 
 import '../services/reference_service.dart';
+import '../utils/json_response.dart';
+import '../utils/query_validation.dart';
 
 class ReferenceRoutes {
   final ReferenceService service;
@@ -23,18 +24,7 @@ class ReferenceRoutes {
   // --------------------------------------------------
 
   Response _json(int statusCode, Map<String, dynamic> body) {
-    return Response(
-      statusCode,
-      body: jsonEncode(body),
-      headers: {
-        'content-type': 'application/json; charset=utf-8',
-        'cache-control': 'no-store',
-      },
-    );
-  }
-
-  Response _invalidParameters(String message) {
-    return _json(400, {'error': 'invalid_parameters', 'message': message});
+    return jsonResponse(body, statusCode: statusCode);
   }
 
   Response _internalError(Object error, String resource) {
@@ -50,28 +40,8 @@ class ReferenceRoutes {
   }
 
   // --------------------------------------------------
-  // QUERY PARAMETER VALIDATION
+  // PARAMETER VALUE VALIDATION
   // --------------------------------------------------
-
-  void _validateQueryParameters(
-    Request request,
-    Set<String> allowedParameters,
-  ) {
-    final parameters = request.url.queryParametersAll;
-
-    for (final entry in parameters.entries) {
-      if (!allowedParameters.contains(entry.key)) {
-        throw ArgumentError('Unsupported query parameter: ${entry.key}.');
-      }
-
-      if (entry.value.length != 1) {
-        throw ArgumentError(
-          'Query parameter ${entry.key} '
-          'must not be repeated.',
-        );
-      }
-    }
-  }
 
   int _parsePositiveInteger(
     String value,
@@ -99,7 +69,7 @@ class ReferenceRoutes {
 
   Future<Response> getCounties(Request request) async {
     try {
-      _validateQueryParameters(request, const {});
+      validateQueryParameters(request, const <String>{});
 
       final counties = await service.getCounties();
 
@@ -108,7 +78,7 @@ class ReferenceRoutes {
         'total_records': counties.length,
       });
     } on ArgumentError catch (error) {
-      return _invalidParameters(error.message.toString());
+      return invalidQueryParametersResponse(error);
     } catch (error) {
       return _internalError(error, 'counties');
     }
@@ -120,7 +90,7 @@ class ReferenceRoutes {
 
   Future<Response> getLocalities(Request request) async {
     try {
-      _validateQueryParameters(request, _localityParameters);
+      validateQueryParameters(request, _localityParameters);
 
       final parameters = request.url.queryParameters;
 
@@ -151,7 +121,7 @@ class ReferenceRoutes {
 
       return _json(200, result);
     } on ArgumentError catch (error) {
-      return _invalidParameters(error.message.toString());
+      return invalidQueryParametersResponse(error);
     } catch (error) {
       return _internalError(error, 'localities');
     }
@@ -163,7 +133,7 @@ class ReferenceRoutes {
 
   Future<Response> getPropertyTypes(Request request) async {
     try {
-      _validateQueryParameters(request, const {});
+      validateQueryParameters(request, const <String>{});
 
       final propertyTypes = await service.getPropertyTypes();
 
@@ -174,7 +144,7 @@ class ReferenceRoutes {
         'total_records': propertyTypes.length,
       });
     } on ArgumentError catch (error) {
-      return _invalidParameters(error.message.toString());
+      return invalidQueryParametersResponse(error);
     } catch (error) {
       return _internalError(error, 'property types');
     }
@@ -186,7 +156,7 @@ class ReferenceRoutes {
 
   Future<Response> getAmenities(Request request) async {
     try {
-      _validateQueryParameters(request, const {});
+      validateQueryParameters(request, const <String>{});
 
       final amenities = await service.getAmenities();
 
@@ -195,7 +165,7 @@ class ReferenceRoutes {
         'total_records': amenities.length,
       });
     } on ArgumentError catch (error) {
-      return _invalidParameters(error.message.toString());
+      return invalidQueryParametersResponse(error);
     } catch (error) {
       return _internalError(error, 'amenities');
     }
