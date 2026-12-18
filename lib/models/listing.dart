@@ -16,6 +16,7 @@ class Listing {
   final String localityName;
   final int countyId;
   final String countyName;
+  final String? thumbnailUrl;
 
   const Listing({
     required this.id,
@@ -35,6 +36,7 @@ class Listing {
     required this.localityName,
     required this.countyId,
     required this.countyName,
+    this.thumbnailUrl,
   });
 
   factory Listing.fromMap(Map<String, dynamic> map) {
@@ -56,6 +58,7 @@ class Listing {
       localityName: map['locality_name'] as String,
       countyId: map['county_id'] as int,
       countyName: map['county_name'] as String,
+      thumbnailUrl: map['thumbnail_url'] as String?,
     );
   }
 
@@ -91,6 +94,7 @@ class Listing {
       'locality_name': localityName,
       'county_id': countyId,
       'county_name': countyName,
+      'thumbnail_url': thumbnailUrl,
     };
   }
 }

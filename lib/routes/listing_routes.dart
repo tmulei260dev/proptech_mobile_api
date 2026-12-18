@@ -38,6 +38,40 @@ class ListingRoutes {
     );
   }
 
+  int? _parseListingId(String value) {
+    final id = int.tryParse(value);
+
+    if (id == null || id < 1 || !RegExp(r'^[0-9]+$').hasMatch(value)) {
+      return null;
+    }
+
+    return id;
+  }
+
+  Response _invalidListingId() {
+    return _json(400, {
+      'error': 'invalid_listing_id',
+      'message': 'Listing ID must be a positive integer.',
+    });
+  }
+
+  Response _listingNotFound() {
+    return _json(404, {
+      'error': 'listing_not_found',
+      'message': 'The requested listing was not found.',
+    });
+  }
+
+  Response _internalError(Object error, String resource) {
+    stderr.writeln('Listing $resource retrieval failed: ${error.runtimeType}');
+
+    return _json(500, {
+      'error': 'internal_server_error',
+      'message': 'Unable to retrieve $resource.',
+    });
+  }
+
+  // GET /api/v1/listings
   Future<Response> getListings(Request request) async {
     try {
       final allParams = request.url.queryParametersAll;
@@ -50,8 +84,7 @@ class ListingRoutes {
 
         if (entry.value.length != 1) {
           throw ArgumentError(
-            'Query parameter ${entry.key} '
-            'must not be repeated.',
+            'Query parameter ${entry.key} must not be repeated.',
           );
         }
       }
@@ -88,43 +121,98 @@ class ListingRoutes {
         'message': error.message.toString(),
       });
     } catch (error) {
-      stderr.writeln('Listing retrieval failed: ${error.runtimeType}');
-
-      return _json(500, {
-        'error': 'internal_server_error',
-        'message': 'Unable to retrieve listings.',
-      });
+      return _internalError(error, 'listings');
     }
   }
 
+  // GET /api/v1/listings/<id>
   Future<Response> getListingById(Request request, String listingId) async {
+    final id = _parseListingId(listingId);
+
+    if (id == null) {
+      return _invalidListingId();
+    }
+
     try {
-      final id = int.tryParse(listingId);
+      final details = await service.getListingDetails(id);
 
-      if (id == null || id < 1 || !RegExp(r'^[0-9]+$').hasMatch(listingId)) {
-        return _json(400, {
-          'error': 'invalid_listing_id',
-          'message': 'Listing ID must be a positive integer.',
-        });
+      if (details == null) {
+        return _listingNotFound();
       }
 
-      final listing = await service.getListingById(id);
-
-      if (listing == null) {
-        return _json(404, {
-          'error': 'listing_not_found',
-          'message': 'The requested listing was not found.',
-        });
-      }
-
-      return _json(200, {'data': listing.toJson()});
+      return _json(200, {'data': details.toJson()});
     } catch (error) {
-      stderr.writeln('Listing retrieval failed: ${error.runtimeType}');
+      return _internalError(error, 'listing details');
+    }
+  }
 
-      return _json(500, {
-        'error': 'internal_server_error',
-        'message': 'Unable to retrieve the listing.',
+  // GET /api/v1/listings/<id>/media
+  Future<Response> getListingMedia(Request request, String listingId) async {
+    final id = _parseListingId(listingId);
+
+    if (id == null) {
+      return _invalidListingId();
+    }
+
+    try {
+      final media = await service.getListingMedia(id);
+
+      if (media == null) {
+        return _listingNotFound();
+      }
+
+      return _json(200, {'data': media.map((item) => item.toJson()).toList()});
+    } catch (error) {
+      return _internalError(error, 'listing media');
+    }
+  }
+
+  // GET /api/v1/listings/<id>/amenities
+  Future<Response> getListingAmenities(
+    Request request,
+    String listingId,
+  ) async {
+    final id = _parseListingId(listingId);
+
+    if (id == null) {
+      return _invalidListingId();
+    }
+
+    try {
+      final amenities = await service.getListingAmenities(id);
+
+      if (amenities == null) {
+        return _listingNotFound();
+      }
+
+      return _json(200, {
+        'data': amenities.map((item) => item.toJson()).toList(),
       });
+    } catch (error) {
+      return _internalError(error, 'listing amenities');
+    }
+  }
+
+  // GET /api/v1/listings/<id>/charges
+  Future<Response> getListingCharges(Request request, String listingId) async {
+    final id = _parseListingId(listingId);
+
+    if (id == null) {
+      return _invalidListingId();
+    }
+
+    try {
+      final charges = await service.getListingCharges(id);
+
+      if (charges == null) {
+        return _listingNotFound();
+      }
+
+      return _json(200, {
+        'data': charges.map((item) => item.toJson()).toList(),
+      });
+    } catch (error) {
+      return _internalError(error, 'listing charges');
     }
   }
 }
